@@ -1,4 +1,7 @@
 import { Button } from "@/components/Button";
+import { MediumText } from "@/components/texts/MediumText";
+import { RegularText } from "@/components/texts/RegularText";
+import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import {
   completeInspection,
   getInspection,
@@ -6,15 +9,27 @@ import {
   type Inspection,
   type InspectionRoom,
 } from "@/lib/db/inspections";
-import { addPhoto, deletePhoto, getPhotosForInspection, type Photo } from "@/lib/db/photos";
+import {
+  addPhoto,
+  deletePhoto,
+  getPhotosForInspection,
+  type Photo,
+} from "@/lib/db/photos";
 import { useNotificationStore } from "@/lib/notifications/store";
 import { runSync } from "@/lib/sync/engine";
 import { useSyncMetaStore } from "@/lib/sync/status";
-import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 const CONDITIONS = ["Good", "Fair", "Poor"];
 
@@ -52,7 +67,7 @@ export default function InspectionFormScreen() {
   }, [id]);
 
   // Persist to SQLite on every change so an app kill mid-visit loses
-  // nothing — skip the write this effect would otherwise fire for the
+  // nothing, skip the write this effect would otherwise fire for the
   // initial load itself.
   useEffect(() => {
     if (skipNextSave.current) {
@@ -67,20 +82,28 @@ export default function InspectionFormScreen() {
   }, [rooms, id]);
 
   const updateRoom = (roomId: string, patch: Partial<InspectionRoom>) => {
-    setRooms((prev) => prev.map((r) => (r.roomId === roomId ? { ...r, ...patch } : r)));
+    setRooms((prev) =>
+      prev.map((r) => (r.roomId === roomId ? { ...r, ...patch } : r)),
+    );
   };
 
   const onAddPhoto = async (roomId: string) => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      showNotification("Camera permission is required to capture evidence.", "error");
+      showNotification(
+        "Camera permission is required to capture evidence.",
+        "error",
+      );
       return;
     }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
     if (result.canceled) return;
     const uri = result.assets[0].uri;
     const photo = await addPhoto(id, roomId, uri);
-    setPhotosByRoom((prev) => ({ ...prev, [roomId]: [...(prev[roomId] ?? []), photo] }));
+    setPhotosByRoom((prev) => ({
+      ...prev,
+      [roomId]: [...(prev[roomId] ?? []), photo],
+    }));
   };
 
   const onRemovePhoto = async (roomId: string, photoId: string) => {
@@ -101,9 +124,7 @@ export default function InspectionFormScreen() {
       await useSyncMetaStore.getState().refreshPendingCount();
       showNotification("Inspection queued for sync.", "success");
       router.back();
-      // Fire-and-forget: attempt to sync right away if online, rather than
-      // waiting for the next connectivity-change event. Safe to run after
-      // navigating back since the engine reads its own state from SQLite.
+
       runSync();
     } finally {
       setCompleting(false);
@@ -112,7 +133,7 @@ export default function InspectionFormScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
+      <View className="flex-1 items-center justify-center bg-white dark:bg-neutral-900">
         <ActivityIndicator />
       </View>
     );
@@ -120,21 +141,29 @@ export default function InspectionFormScreen() {
 
   if (!inspection) {
     return (
-      <View className="flex-1 items-center justify-center bg-white p-6">
-        <Text className="font-league_regular text-neutral-500">Draft inspection not found.</Text>
+      <View className="flex-1 items-center justify-center bg-white p-6 dark:bg-neutral-900">
+        <RegularText className="text-neutral-500 dark:text-neutral-400">
+          Draft inspection not found.
+        </RegularText>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-white">
-      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 16 }}>
+    <View className="flex-1 bg-white dark:bg-neutral-900">
+      <ScrollView
+        className="flex-1 px-4 pt-4"
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
         {rooms.map((room) => (
-          <View key={room.roomId} className="mb-4 rounded-2xl border border-neutral-200 p-4">
-            <Text className="font-league_semi_bold text-base text-neutral-900">{room.label}</Text>
-            <Text className="mb-3 font-league_regular text-xs text-neutral-400">
+          <View
+            key={room.roomId}
+            className="mb-4 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700"
+          >
+            <SemiBoldText className="text-base">{room.label}</SemiBoldText>
+            <RegularText className="mb-3 text-xs text-neutral-400 dark:text-neutral-500">
               Floor {room.floor}
-            </Text>
+            </RegularText>
 
             <View className="flex-row gap-2">
               {CONDITIONS.map((c) => (
@@ -143,23 +172,25 @@ export default function InspectionFormScreen() {
                   onPress={() => updateRoom(room.roomId, { condition: c })}
                   className={`rounded-full border px-3 py-1.5 ${
                     room.condition === c
-                      ? "border-amber-500 bg-amber-50"
-                      : "border-neutral-300 bg-white"
+                      ? "border-amber-500 bg-amber-50 dark:bg-amber-500/20"
+                      : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-800"
                   }`}
                 >
-                  <Text
-                    className={`font-league_medium text-xs ${
-                      room.condition === c ? "text-amber-700" : "text-neutral-600"
+                  <MediumText
+                    className={`text-xs ${
+                      room.condition === c
+                        ? "text-amber-700 dark:text-amber-400"
+                        : "text-neutral-600 dark:text-neutral-400"
                     }`}
                   >
                     {c}
-                  </Text>
+                  </MediumText>
                 </Pressable>
               ))}
             </View>
 
             <TextInput
-              className="mt-3 rounded-lg border border-neutral-300 p-3 font-league_regular text-sm text-neutral-900"
+              className="mt-3 rounded-lg border border-neutral-300 p-3 font-league_regular text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
               placeholderTextColor="#9ca3af"
               value={room.notes}
               onChangeText={(text) => updateRoom(room.roomId, { notes: text })}
@@ -186,20 +217,22 @@ export default function InspectionFormScreen() {
               ))}
               <Pressable
                 onPress={() => onAddPhoto(room.roomId)}
-                className="h-16 w-16 items-center justify-center rounded-lg border border-dashed border-neutral-300"
+                className="h-16 w-16 items-center justify-center rounded-lg border border-dashed border-neutral-300 dark:border-neutral-600"
               >
-                <Text className="font-league_medium text-xs text-neutral-500">+ Photo</Text>
+                <MediumText className="text-xs text-neutral-500 dark:text-neutral-400">
+                  + Photo
+                </MediumText>
               </Pressable>
             </View>
           </View>
         ))}
       </ScrollView>
 
-      <View className="gap-1 border-t border-neutral-100 px-4 py-3">
+      <View className="gap-1 border-t border-neutral-100 px-4 py-3 dark:border-neutral-800">
         {!allConditionsSet ? (
-          <Text className="text-center font-league_regular text-xs text-neutral-400">
+          <RegularText className="text-center text-xs text-neutral-400 dark:text-neutral-500">
             Set a condition for every room to finish.
-          </Text>
+          </RegularText>
         ) : null}
         <Button
           title="Complete inspection"

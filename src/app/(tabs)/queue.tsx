@@ -1,4 +1,8 @@
 import { SyncStatusBar } from "@/components/SyncStatusBar";
+import { BoldText } from "@/components/texts/BoldText";
+import { MediumText } from "@/components/texts/MediumText";
+import { RegularText } from "@/components/texts/RegularText";
+import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import {
   getInspectionsByStatus,
   type Inspection,
@@ -7,8 +11,9 @@ import {
 import { getCachedPropertyDetail } from "@/lib/db/properties";
 import { resolveConflict, runSync } from "@/lib/sync/engine";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useColorScheme } from "nativewind";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ALL_STATUSES: InspectionStatus[] = [
@@ -20,7 +25,9 @@ const ALL_STATUSES: InspectionStatus[] = [
   "synced",
 ];
 
-const STATUS_META: Record<InspectionStatus, { label: string; color: string; bg: string }> = {
+type StatusMeta = { label: string; color: string; bg: string };
+
+const STATUS_META_LIGHT: Record<InspectionStatus, StatusMeta> = {
   draft: { label: "In progress", color: "#6b7280", bg: "#f3f4f6" },
   pending_sync: { label: "Pending", color: "#b45309", bg: "#fef3c7" },
   syncing: { label: "Syncing", color: "#b45309", bg: "#fef3c7" },
@@ -29,9 +36,20 @@ const STATUS_META: Record<InspectionStatus, { label: string; color: string; bg: 
   failed: { label: "Failed", color: "#b91c1c", bg: "#fee2e2" },
 };
 
+const STATUS_META_DARK: Record<InspectionStatus, StatusMeta> = {
+  draft: { label: "In progress", color: "#a1a1aa", bg: "#27272a" },
+  pending_sync: { label: "Pending", color: "#fbbf24", bg: "#78350f" },
+  syncing: { label: "Syncing", color: "#fbbf24", bg: "#78350f" },
+  synced: { label: "Synced", color: "#4ade80", bg: "#14532d" },
+  conflict: { label: "Conflict", color: "#f87171", bg: "#7f1d1d" },
+  failed: { label: "Failed", color: "#f87171", bg: "#7f1d1d" },
+};
+
 export default function QueueScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colorScheme } = useColorScheme();
+  const statusMeta = colorScheme === "dark" ? STATUS_META_DARK : STATUS_META_LIGHT;
   const [inspections, setInspections] = useState<Inspection[]>([]);
   const [propertyNames, setPropertyNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -71,9 +89,9 @@ export default function QueueScreen() {
   };
 
   return (
-    <View className="flex-1 bg-white" style={{ paddingTop: insets.top + 12 }}>
+    <View className="flex-1 bg-white dark:bg-neutral-900" style={{ paddingTop: insets.top + 12 }}>
       <View className="px-4">
-        <Text className="font-league_bold text-2xl text-neutral-900">Inspections</Text>
+        <BoldText className="text-2xl">Inspections</BoldText>
         <SyncStatusBar />
       </View>
 
@@ -83,12 +101,12 @@ export default function QueueScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
       >
         {inspections.length === 0 ? (
-          <Text className="mt-12 text-center font-league_regular text-neutral-400">
+          <RegularText className="mt-12 text-center text-neutral-400 dark:text-neutral-500">
             No inspections yet.
-          </Text>
+          </RegularText>
         ) : (
           inspections.map((inspection) => {
-            const meta = STATUS_META[inspection.status];
+            const meta = statusMeta[inspection.status];
             const canRetry = inspection.status === "conflict" || inspection.status === "failed";
             const isDraft = inspection.status === "draft";
 
@@ -98,29 +116,29 @@ export default function QueueScreen() {
                 onPress={() => {
                   if (isDraft) router.push(`/inspection/${inspection.id}`);
                 }}
-                className="mb-3 rounded-2xl border border-neutral-200 p-4"
+                className="mb-3 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700"
               >
                 <View className="flex-row items-center justify-between">
-                  <Text className="flex-1 font-league_semi_bold text-sm text-neutral-900">
+                  <SemiBoldText className="flex-1 text-sm">
                     {propertyNames[inspection.propertyId] ?? "…"}
-                  </Text>
+                  </SemiBoldText>
                   <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: meta.bg }}>
-                    <Text className="font-league_medium text-xs" style={{ color: meta.color }}>
+                    <MediumText className="text-xs" style={{ color: meta.color }}>
                       {meta.label}
-                    </Text>
+                    </MediumText>
                   </View>
                 </View>
 
                 {inspection.errorMessage ? (
-                  <Text className="mt-1.5 font-league_regular text-xs text-neutral-500">
+                  <RegularText className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                     {inspection.errorMessage}
-                  </Text>
+                  </RegularText>
                 ) : null}
 
                 {isDraft ? (
-                  <Text className="mt-1.5 font-league_regular text-xs text-neutral-400">
+                  <RegularText className="mt-1.5 text-xs text-neutral-400 dark:text-neutral-500">
                     Tap to resume
-                  </Text>
+                  </RegularText>
                 ) : null}
 
                 {canRetry ? (
@@ -132,7 +150,9 @@ export default function QueueScreen() {
                     {retryingId === inspection.id ? (
                       <ActivityIndicator size="small" color="#b45309" />
                     ) : (
-                      <Text className="font-league_medium text-xs text-amber-700">Retry</Text>
+                      <MediumText className="text-xs text-amber-700 dark:text-amber-400">
+                        Retry
+                      </MediumText>
                     )}
                   </Pressable>
                 ) : null}

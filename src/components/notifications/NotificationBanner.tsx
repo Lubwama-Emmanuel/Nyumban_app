@@ -1,3 +1,4 @@
+import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import { useNotificationStore, type NotificationType } from "@/lib/notifications/store";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -55,7 +56,7 @@ export default function NotificationBanner() {
     >
       <Pressable
         onPress={hide}
-        className="flex-row items-center gap-3 rounded-2xl border-[0.5px] border-black/10 bg-white px-4 py-3"
+        className="flex-row items-center gap-3 rounded-2xl border-[0.5px] border-black/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-neutral-800"
         style={{
           shadowColor: "#000",
           shadowOpacity: 0.15,
@@ -70,7 +71,7 @@ export default function NotificationBanner() {
         >
           <Text style={{ color: config.color, fontWeight: "700" }}>{config.glyph}</Text>
         </View>
-        <Text className="flex-1 font-league_semi_bold text-base text-black">{message}</Text>
+        <SemiBoldText className="flex-1 text-base">{message}</SemiBoldText>
       </Pressable>
     </Animated.View>
   );

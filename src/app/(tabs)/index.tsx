@@ -1,16 +1,13 @@
 import { SyncStatusBar } from "@/components/SyncStatusBar";
+import { MediumText } from "@/components/texts/MediumText";
+import { RegularText } from "@/components/texts/RegularText";
+import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import { fetchProperties, type Property } from "@/lib/api/properties";
 import { getCachedProperties, upsertProperties } from "@/lib/db/properties";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const REGIONS = ["central", "eastern", "western", "northern"] as const;
@@ -106,10 +103,10 @@ export default function PropertiesScreen() {
   };
 
   return (
-    <View className="flex-1 bg-white" style={{ paddingTop: insets.top + 12 }}>
+    <View className="flex-1 bg-white dark:bg-neutral-900" style={{ paddingTop: insets.top + 12 }}>
       <View className="px-4">
         <TextInput
-          className="rounded-full border border-neutral-300 px-4 py-2.5 font-league_regular text-base text-neutral-900"
+          className="rounded-full border border-neutral-300 px-4 py-2.5 font-league_regular text-base text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           placeholderTextColor="#9ca3af"
           value={search}
           onChangeText={setSearch}
@@ -166,14 +163,14 @@ export default function PropertiesScreen() {
           initialLoading ? (
             <View className="mt-12 items-center gap-2">
               <ActivityIndicator />
-              <Text className="font-league_regular text-neutral-400">
+              <RegularText className="text-neutral-400 dark:text-neutral-500">
                 Loading properties…
-              </Text>
+              </RegularText>
             </View>
           ) : (
-            <Text className="mt-12 text-center font-league_regular text-neutral-400">
+            <RegularText className="mt-12 text-center text-neutral-400 dark:text-neutral-500">
               No properties match.
-            </Text>
+            </RegularText>
           )
         }
         ListFooterComponent={
@@ -181,24 +178,22 @@ export default function PropertiesScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
-            className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 active:bg-neutral-50"
+            className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 active:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:active:bg-neutral-700"
             onPress={() => router.push(`/property/${item.id}`)}
           >
-            <Text className="font-league_semi_bold text-base text-neutral-900">
-              {item.name}
-            </Text>
-            <Text className="mt-0.5 font-league_regular text-sm text-neutral-500">
+            <SemiBoldText className="text-base">{item.name}</SemiBoldText>
+            <RegularText className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
               {item.address ?? "No address on file"}
-            </Text>
+            </RegularText>
             <View className="mt-2 flex-row items-center gap-2">
               <View
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: STATUS_COLOR[item.status] }}
               />
-              <Text className="font-league_regular text-xs text-neutral-500">
+              <RegularText className="text-xs text-neutral-500 dark:text-neutral-400">
                 {STATUS_LABEL[item.status]} ·{" "}
                 {formatLastInspected(item.lastInspectedAt)}
-              </Text>
+              </RegularText>
             </View>
           </Pressable>
         )}
@@ -220,14 +215,18 @@ function FilterChip({
     <Pressable
       onPress={onPress}
       className={`rounded-full border px-3 py-1.5 ${
-        active ? "border-amber-500 bg-amber-50" : "border-neutral-300 bg-white"
+        active
+          ? "border-amber-500 bg-amber-50 dark:bg-amber-500/20"
+          : "border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-800"
       }`}
     >
-      <Text
-        className={`font-league_medium text-xs ${active ? "text-amber-700" : "text-neutral-600"}`}
+      <MediumText
+        className={`text-xs ${
+          active ? "text-amber-700 dark:text-amber-400" : "text-neutral-600 dark:text-neutral-400"
+        }`}
       >
         {label}
-      </Text>
+      </MediumText>
     </Pressable>
   );
 }

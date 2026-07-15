@@ -1,9 +1,11 @@
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { BoldText } from "@/components/texts/BoldText";
+import { RegularText } from "@/components/texts/RegularText";
 import { useSessionStore } from "@/lib/auth/session";
 import { useNotificationStore } from "@/lib/notifications/store";
 import { useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Text } from "react-native";
+import { Image, KeyboardAvoidingView, Platform } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 export default function LoginScreen() {
@@ -17,7 +19,6 @@ export default function LoginScreen() {
     setSubmitting(true);
     try {
       const res = await signIn(email, password);
-      console.log("Login response:", JSON.stringify(res, null, 2));
     } catch {
       const message = useSessionStore.getState().error;
       if (message) showNotification(message, "error");
@@ -28,7 +29,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-white"
+      className="flex-1 bg-white dark:bg-neutral-900"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Animated.View className="flex-1 pt-32 gap-3 px-6">
@@ -37,12 +38,10 @@ export default function LoginScreen() {
             source={require("../../assets/images/icon.png")}
             className="h-32 w-32 self-center"
           />
-          <Text className="font-league_bold text-3xl text-neutral-900">
-            Welcome back to Nyumban
-          </Text>
-          <Text className="mb-3 font-league_regular text-base text-neutral-500">
+          <BoldText className="text-3xl">Welcome back to Nyumban</BoldText>
+          <RegularText className="mb-3 text-base text-neutral-500 dark:text-neutral-400">
             Sign in to continue.
-          </Text>
+          </RegularText>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(80).duration(400)}>

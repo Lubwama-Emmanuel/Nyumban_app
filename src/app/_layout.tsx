@@ -4,6 +4,8 @@ import { startAutoSync } from "@/lib/sync/engine";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
 import "./../../global.css";
 
@@ -12,6 +14,8 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const status = useSessionStore((s) => s.status);
   const bootstrap = useSessionStore((s) => s.bootstrap);
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
 
   const [loaded] = useFonts({
     league_medium: require("../../assets/fonts/LeagueSpartan-Medium.ttf"),
@@ -42,11 +46,17 @@ export default function RootLayout() {
 
   return (
     <>
+      <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
           headerShown: false,
           headerShadowVisible: false,
-          headerTitleStyle: { fontFamily: "league_semi_bold" },
+          headerTitleStyle: {
+            fontFamily: "league_semi_bold",
+            color: isDark ? "#f5f5f5" : "#171717",
+          },
+          headerStyle: { backgroundColor: isDark ? "#171717" : "#ffffff" },
+          headerTintColor: isDark ? "#f5f5f5" : "#171717",
         }}
       >
         <Stack.Protected guard={status === "signedIn"}>

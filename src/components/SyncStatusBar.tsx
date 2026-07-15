@@ -1,5 +1,6 @@
+import { MediumText } from "@/components/texts/MediumText";
 import { useSyncMetaStore } from "@/lib/sync/status";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 export function SyncStatusBar() {
   const isOnline = useSyncMetaStore((s) => s.isOnline);
@@ -14,15 +15,17 @@ export function SyncStatusBar() {
 
   return (
     <View
-      className={`mt-3 rounded-full px-3 py-1.5 ${isOnline ? "bg-amber-50" : "bg-neutral-100"}`}
+      className={`mt-3 rounded-full px-3 py-1.5 ${
+        isOnline ? "bg-amber-50 dark:bg-amber-500/20" : "bg-neutral-100 dark:bg-neutral-800"
+      }`}
     >
-      <Text
-        className={`text-center font-league_medium text-xs ${
-          isOnline ? "text-amber-700" : "text-neutral-500"
+      <MediumText
+        className={`text-center text-xs ${
+          isOnline ? "text-amber-700 dark:text-amber-400" : "text-neutral-500 dark:text-neutral-400"
         }`}
       >
         {label}
-      </Text>
+      </MediumText>
     </View>
   );
 }

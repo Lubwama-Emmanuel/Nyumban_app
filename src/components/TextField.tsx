@@ -1,5 +1,6 @@
+import { MediumText } from "@/components/texts/MediumText";
 import { useState } from "react";
-import { Pressable, Text, TextInput, TextInputProps, View } from "react-native";
+import { Pressable, TextInput, TextInputProps, View } from "react-native";
 
 type TextFieldProps = TextInputProps & {
   label: string;
@@ -19,16 +20,16 @@ export function TextField({
 
   return (
     <View className="gap-1.5">
-      <Text className="font-league_medium text-sm text-neutral-700">
+      <MediumText className="text-sm text-neutral-700 dark:text-neutral-300">
         {label}
-      </Text>
+      </MediumText>
       <View
         className={`flex-row items-center rounded-full border ${
-          focused ? "border-amber-500" : "border-neutral-300"
+          focused ? "border-amber-500" : "border-neutral-300 dark:border-neutral-700"
         }`}
       >
         <TextInput
-          className="flex-1 p-3 font-league_regular text-base text-neutral-900"
+          className="flex-1 p-3 font-league_regular text-base text-neutral-900 dark:text-neutral-100"
           placeholderTextColor="#9ca3af"
           secureTextEntry={secureToggle ? !visible : secureTextEntry}
           onFocus={(e) => {
@@ -47,9 +48,9 @@ export function TextField({
             className="px-3"
             hitSlop={8}
           >
-            <Text className="font-league_medium text-sm text-amber-600">
+            <MediumText className="text-sm text-amber-600 dark:text-amber-500">
               {visible ? "Hide" : "Show"}
-            </Text>
+            </MediumText>
           </Pressable>
         ) : null}
       </View>

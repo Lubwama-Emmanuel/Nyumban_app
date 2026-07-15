@@ -1,11 +1,15 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { useColorScheme } from "nativewind";
 
 export default function TabsLayout() {
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === "dark";
+
   return (
     <NativeTabs
       tintColor="#f59e0b"
-      iconColor={{ default: "#9ca3af", selected: "#f59e0b" }}
-      backgroundColor="#ffffff"
+      iconColor={{ default: isDark ? "#71717a" : "#9ca3af", selected: "#f59e0b" }}
+      backgroundColor={isDark ? "#171717" : "#ffffff"}
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
