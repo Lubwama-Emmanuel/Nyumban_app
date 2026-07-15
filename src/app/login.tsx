@@ -35,7 +35,7 @@ export default function LoginScreen() {
       <Animated.View className="flex-1 pt-32 gap-3 px-6">
         <Animated.View entering={FadeInDown.duration(400)}>
           <Image
-            source={require("../../assets/images/icon.png")}
+            source={require("../../assets/images/icon-outline.png")}
             className="h-32 w-32 self-center"
           />
           <BoldText className="text-3xl">Welcome back to Nyumban</BoldText>
