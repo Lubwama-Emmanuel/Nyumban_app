@@ -29,13 +29,21 @@ type StatusMeta = { label: string; color: string; bg: string };
 const STATUS_META_LIGHT: Record<string, StatusMeta> = {
   active: { label: "Active", color: "#15803d", bg: "#dcfce7" },
   inactive: { label: "Inactive", color: "#6b7280", bg: "#f3f4f6" },
-  under_renovation: { label: "Under renovation", color: "#b45309", bg: "#fef3c7" },
+  under_renovation: {
+    label: "Under renovation",
+    color: "#b45309",
+    bg: "#fef3c7",
+  },
 };
 
 const STATUS_META_DARK: Record<string, StatusMeta> = {
   active: { label: "Active", color: "#4ade80", bg: "#14532d" },
   inactive: { label: "Inactive", color: "#a1a1aa", bg: "#27272a" },
-  under_renovation: { label: "Under renovation", color: "#fbbf24", bg: "#78350f" },
+  under_renovation: {
+    label: "Under renovation",
+    color: "#fbbf24",
+    bg: "#78350f",
+  },
 };
 
 function formatLastInspected(iso: string | null) {
@@ -65,7 +73,6 @@ export default function PropertiesScreen() {
   const hasActiveFilters = Boolean(region || status);
 
   const filtersRef = useRef({ q: search.trim() || undefined, region, status });
-  filtersRef.current = { q: search.trim() || undefined, region, status };
 
   const loadFromCache = useCallback(async () => {
     const cached = await getCachedProperties(filtersRef.current);
@@ -91,6 +98,7 @@ export default function PropertiesScreen() {
   // debounced on every subsequent filter change, but not on first mount,
   // so there's no artificial delay before the very first load starts.
   useEffect(() => {
+    filtersRef.current = { q: search.trim() || undefined, region, status };
     loadFromCache();
 
     if (isFirstRun.current) {
@@ -107,7 +115,10 @@ export default function PropertiesScreen() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await fetchProperties({ ...filtersRef.current, cursor: nextCursor });
+      const page = await fetchProperties({
+        ...filtersRef.current,
+        cursor: nextCursor,
+      });
       await upsertProperties(page.data);
       setNextCursor(page.nextCursor);
       await loadFromCache();
@@ -120,13 +131,20 @@ export default function PropertiesScreen() {
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} />
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+      />
     ),
-    []
+    [],
   );
 
   return (
-    <View className="flex-1 bg-white dark:bg-neutral-900" style={{ paddingTop: insets.top + 12 }}>
+    <View
+      className="flex-1 bg-white dark:bg-neutral-900"
+      style={{ paddingTop: insets.top + 12 }}
+    >
       <View className="px-4">
         <View className="flex-row items-center gap-2">
           <TextInput
@@ -142,7 +160,11 @@ export default function PropertiesScreen() {
             onPress={() => filterSheetRef.current?.present()}
             className="h-11 w-11 items-center justify-center rounded-full border border-neutral-300 dark:border-neutral-700"
           >
-            <Ionicons name="options-outline" size={20} color={isDark ? "#e5e5e5" : "#404040"} />
+            <Ionicons
+              name="options-outline"
+              size={20}
+              color={isDark ? "#e5e5e5" : "#404040"}
+            />
             {hasActiveFilters ? (
               <View className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500" />
             ) : null}
@@ -155,12 +177,18 @@ export default function PropertiesScreen() {
         ref={listRef}
         data={properties}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: 16,
+        }}
         onEndReached={loadMore}
         refreshing={refreshing}
         onRefresh={refreshFromNetwork}
         onScroll={(e) => {
-          setShowBackToTop(e.nativeEvent.contentOffset.y > BACK_TO_TOP_THRESHOLD);
+          setShowBackToTop(
+            e.nativeEvent.contentOffset.y > BACK_TO_TOP_THRESHOLD,
+          );
         }}
         scrollEventThrottle={16}
         ListEmptyComponent={
@@ -177,7 +205,9 @@ export default function PropertiesScreen() {
             </RegularText>
           )
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" /> : null}
+        ListFooterComponent={
+          loadingMore ? <ActivityIndicator className="my-4" /> : null
+        }
         renderItem={({ item }) => (
           <Pressable
             className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 active:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:active:bg-neutral-700"
@@ -192,7 +222,10 @@ export default function PropertiesScreen() {
                 className="rounded-full px-2 py-0.5"
                 style={{ backgroundColor: statusMeta[item.status].bg }}
               >
-                <MediumText className="text-xs" style={{ color: statusMeta[item.status].color }}>
+                <MediumText
+                  className="text-xs"
+                  style={{ color: statusMeta[item.status].color }}
+                >
                   {statusMeta[item.status].label}
                 </MediumText>
               </View>
@@ -224,18 +257,31 @@ export default function PropertiesScreen() {
         ref={filterSheetRef}
         backdropComponent={renderBackdrop}
         backgroundStyle={{ backgroundColor: isDark ? "#171717" : "#ffffff" }}
-        handleIndicatorStyle={{ backgroundColor: isDark ? "#525252" : "#d4d4d4" }}
+        handleIndicatorStyle={{
+          backgroundColor: isDark ? "#525252" : "#d4d4d4",
+        }}
       >
-        <BottomSheetView style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}>
+        <BottomSheetView
+          style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}
+        >
           <SemiBoldText className="text-base">Filters</SemiBoldText>
 
           <MediumText className="mt-4 text-xs text-neutral-400 dark:text-neutral-500">
             REGION
           </MediumText>
           <View className="mt-2 flex-row flex-wrap gap-2">
-            <FilterChip label="All regions" active={!region} onPress={() => setRegion(undefined)} />
+            <FilterChip
+              label="All regions"
+              active={!region}
+              onPress={() => setRegion(undefined)}
+            />
             {REGIONS.map((r) => (
-              <FilterChip key={r} label={r} active={region === r} onPress={() => setRegion(r)} />
+              <FilterChip
+                key={r}
+                label={r}
+                active={region === r}
+                onPress={() => setRegion(r)}
+              />
             ))}
           </View>
 
@@ -243,7 +289,11 @@ export default function PropertiesScreen() {
             STATUS
           </MediumText>
           <View className="mt-2 flex-row flex-wrap gap-2">
-            <FilterChip label="All statuses" active={!status} onPress={() => setStatus(undefined)} />
+            <FilterChip
+              label="All statuses"
+              active={!status}
+              onPress={() => setStatus(undefined)}
+            />
             {STATUSES.map((s) => (
               <FilterChip
                 key={s}
@@ -255,7 +305,10 @@ export default function PropertiesScreen() {
           </View>
 
           <View className="mt-6">
-            <Button title="Done" onPress={() => filterSheetRef.current?.dismiss()} />
+            <Button
+              title="Done"
+              onPress={() => filterSheetRef.current?.dismiss()}
+            />
           </View>
         </BottomSheetView>
       </BottomSheetModal>
@@ -283,7 +336,9 @@ function FilterChip({
     >
       <MediumText
         className={`text-xs ${
-          active ? "text-amber-700 dark:text-amber-400" : "text-neutral-600 dark:text-neutral-400"
+          active
+            ? "text-amber-700 dark:text-amber-400"
+            : "text-neutral-600 dark:text-neutral-400"
         }`}
       >
         {label}

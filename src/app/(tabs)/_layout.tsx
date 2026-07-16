@@ -8,12 +8,19 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       tintColor="#f59e0b"
-      iconColor={{ default: isDark ? "#71717a" : "#9ca3af", selected: "#f59e0b" }}
+      iconColor={{
+        default: isDark ? "#71717a" : "#9ca3af",
+        selected: "#f59e0b",
+      }}
       backgroundColor={isDark ? "#171717" : "#ffffff"}
+      labelStyle={{
+        default: { fontFamily: "league_medium" },
+        selected: { fontFamily: "league_semi_bold" },
+      }}
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
+        <NativeTabs.Trigger.Icon sf="house.fill" md="home_work" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="queue">
         <NativeTabs.Trigger.Label>Inspections</NativeTabs.Trigger.Label>
