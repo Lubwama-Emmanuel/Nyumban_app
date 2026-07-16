@@ -4,10 +4,7 @@ A React Native / Expo app for real-estate field agents to browse properties and 
 
 **Android build:** [expo.dev build](https://expo.dev/accounts/emmanuel-lubwama/projects/Nyumban/builds/d9c893dc-d399-429d-9122-2b59e6e7fcab) internal distribution APK. It's ~110MB because it's a universal build (all four ABIs, uncompressed) for direct install rather than a Play Store `.aab`, which would ship a much smaller device-specific APK.
 
-**Demo:** [screen recording](https://asset.cloudinary.com/defwpf8pf/a9a5076ca9476f23a728d0317c7069ec)
-
 https://github.com/user-attachments/assets/0a3e6589-a9d1-41c5-9d87-735dcd97b3ad
-
 
 
 ## How to run it
