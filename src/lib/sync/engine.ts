@@ -50,7 +50,14 @@ async function uploadPhotoWithRetry(
       if (attempt === PHOTO_UPLOAD_ATTEMPTS - 1) {
         return "transient";
       }
-      await sleep(300 * 2 ** attempt);
+      // Respect the server's actual Retry-After on a 429 rather than
+      // guessing with a fixed backoff — this endpoint bypasses apiRequest
+      // entirely (see api/photos.ts), so nothing else does this for us.
+      const waitMs =
+        err instanceof ApiError && err.status === 429 && err.retryAfterSeconds
+          ? err.retryAfterSeconds * 1000
+          : 300 * 2 ** attempt;
+      await sleep(waitMs);
     }
   }
   return "transient";

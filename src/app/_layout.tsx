@@ -73,6 +73,10 @@ export default function RootLayout() {
               options={{ headerShown: true, title: "Inspection" }}
             />
             <Stack.Screen
+              name="inspection-detail/[id]"
+              options={{ headerShown: true, title: "Inspection" }}
+            />
+            <Stack.Screen
               name="account-settings"
               options={{ headerShown: true, title: "Account Settings" }}
             />

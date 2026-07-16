@@ -61,3 +61,12 @@ export async function getCachedServerInspections(): Promise<ServerInspection[]> 
   );
   return rows.map(rowToServerInspection);
 }
+
+export async function getCachedServerInspection(id: string): Promise<ServerInspection | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<ServerInspectionRow>(
+    "SELECT * FROM server_inspections WHERE id = ?",
+    [id]
+  );
+  return row ? rowToServerInspection(row) : null;
+}

@@ -18,7 +18,7 @@ export default function LoginScreen() {
   const onSubmit = async () => {
     setSubmitting(true);
     try {
-      const res = await signIn(email, password);
+      await signIn(email, password);
     } catch {
       const message = useSessionStore.getState().error;
       if (message) showNotification(message, "error");

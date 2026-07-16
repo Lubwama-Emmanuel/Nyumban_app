@@ -4,8 +4,9 @@ import { MediumText } from "@/components/texts/MediumText";
 import { RegularText } from "@/components/texts/RegularText";
 import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import { fetchPropertyDetail, type PropertyDetail } from "@/lib/api/properties";
-import { createDraftInspection } from "@/lib/db/inspections";
+import { findOrCreateDraftInspection } from "@/lib/db/inspections";
 import { getCachedPropertyDetail, upsertPropertyDetail } from "@/lib/db/properties";
+import { timeAgo } from "@/lib/format";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -18,7 +19,8 @@ const STATUS_LABEL: Record<string, string> = {
 
 function formatLastInspected(iso: string | null) {
   if (!iso) return "Never inspected";
-  return `Last inspected ${new Date(iso).toLocaleDateString()}`;
+  const date = new Date(iso).toLocaleDateString();
+  return `Last inspected ${date} (${timeAgo(iso)})`;
 }
 
 export default function PropertyDetailScreen() {
@@ -57,7 +59,7 @@ export default function PropertyDetailScreen() {
     if (!property) return;
     setStartingInspection(true);
     try {
-      const inspectionId = await createDraftInspection(property);
+      const inspectionId = await findOrCreateDraftInspection(property);
       router.push(`/inspection/${inspectionId}`);
     } finally {
       setStartingInspection(false);
@@ -76,7 +78,7 @@ export default function PropertyDetailScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-white p-6 dark:bg-neutral-900">
         <RegularText className="text-center text-neutral-500 dark:text-neutral-400">
-          This property isn't available offline yet. Connect and try again.
+          This property isn&apos;t available offline yet. Connect and try again.
         </RegularText>
       </View>
     );

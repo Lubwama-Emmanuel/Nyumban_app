@@ -5,6 +5,11 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public body: unknown,
+    // Only ever set for a 429 — lets a caller that does its own retry loop
+    // (photo uploads, since they bypass apiRequest's built-in Retry-After
+    // handling entirely) still respect it instead of falling back to a
+    // generic fixed backoff.
+    public retryAfterSeconds?: number,
   ) {
     super(`API error ${status}`);
   }

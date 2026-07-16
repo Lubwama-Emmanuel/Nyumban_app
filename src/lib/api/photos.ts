@@ -31,5 +31,11 @@ export async function uploadPhoto(
       return {};
     }
   })();
-  throw new ApiError(result.status, body);
+
+  // Header casing isn't guaranteed here (this comes back from a native
+  // upload task, not a fetch Response), so check both.
+  const retryAfterHeader = result.headers["Retry-After"] ?? result.headers["retry-after"];
+  const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+
+  throw new ApiError(result.status, body, retryAfterSeconds);
 }

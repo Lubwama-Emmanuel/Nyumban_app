@@ -60,15 +60,24 @@ export async function fetchInspectionsPage(
     { agentId, cursor, limit: 50 }
   );
   return {
-    data: res.data.map((r) => ({
-      id: r.id,
-      propertyId: r.propertyId,
-      type: r.type,
-      rooms: r.rooms,
-      completedAt: r.completedAt,
-      created: r.created,
-      updatedAt: r.updated_at,
-    })),
+    data: res.data.map(normalizeServerInspection),
     nextCursor: res.next_cursor,
   };
+}
+
+function normalizeServerInspection(r: RawServerInspection): ServerInspection {
+  return {
+    id: r.id,
+    propertyId: r.propertyId,
+    type: r.type,
+    rooms: r.rooms,
+    completedAt: r.completedAt,
+    created: r.created,
+    updatedAt: r.updated_at,
+  };
+}
+
+export async function fetchInspectionDetail(id: string): Promise<ServerInspection> {
+  const res = await apiGet<RawServerInspection>(`/inspections/${id}`);
+  return normalizeServerInspection(res);
 }

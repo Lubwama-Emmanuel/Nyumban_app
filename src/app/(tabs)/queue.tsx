@@ -227,6 +227,7 @@ function DraftsTab() {
 }
 
 function HistoryTab() {
+  const router = useRouter();
   const [history, setHistory] = useState<ServerInspection[]>([]);
   const [propertyNames, setPropertyNames] = useState<Record<string, string>>({});
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -319,13 +320,16 @@ function HistoryTab() {
       }
       ListFooterComponent={loadingMore ? <ActivityIndicator className="my-4" /> : null}
       renderItem={({ item }) => (
-        <View className="mb-3 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700">
+        <Pressable
+          onPress={() => router.push(`/inspection-detail/${item.id}`)}
+          className="mb-3 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700"
+        >
           <SemiBoldText className="text-sm">{propertyNames[item.propertyId] ?? "…"}</SemiBoldText>
           <RegularText className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {item.rooms.length} room{item.rooms.length === 1 ? "" : "s"} ·{" "}
             {new Date(item.completedAt * 1000).toLocaleDateString()}
           </RegularText>
-        </View>
+        </Pressable>
       )}
     />
   );
