@@ -3,7 +3,7 @@ import { MediumText } from "@/components/texts/MediumText";
 import { RegularText } from "@/components/texts/RegularText";
 import { SemiBoldText } from "@/components/texts/SemiBoldText";
 import { fetchInspectionDetail, type ServerInspection } from "@/lib/api/inspections";
-import { getCachedPropertyDetail, type PropertyDetail } from "@/lib/db/properties";
+import { getCachedPropertyDetail } from "@/lib/db/properties";
 import { getCachedServerInspection, upsertServerInspections } from "@/lib/db/serverInspections";
 import { useColorScheme } from "nativewind";
 import { useLocalSearchParams } from "expo-router";
@@ -30,7 +30,7 @@ export default function InspectionDetailScreen() {
   const conditionMeta = colorScheme === "dark" ? CONDITION_META_DARK : CONDITION_META_LIGHT;
 
   const [inspection, setInspection] = useState<ServerInspection | null>(null);
-  const [property, setProperty] = useState<PropertyDetail | null>(null);
+  const [property, setProperty] = useState<Awaited<ReturnType<typeof getCachedPropertyDetail>> | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

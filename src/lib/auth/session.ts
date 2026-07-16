@@ -1,6 +1,6 @@
+import { API_BASE_URL, ASSESSMENT_KEY } from "@/lib/api/config";
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
-import { API_BASE_URL, ASSESSMENT_KEY } from "@/lib/api/config";
 
 const STORAGE_KEY = "nyumban.session";
 
@@ -21,14 +21,17 @@ type TokenPairResponse = {
 };
 
 export class AuthError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
 
 async function requestTokenPair(
   path: "/auth/login" | "/auth/refresh",
-  body: object
+  body: object,
 ): Promise<StoredSession> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
@@ -85,10 +88,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   session: null,
   error: null,
 
-  // Exchanges the stored refresh token for a new pair and updates both
-  // SecureStore and the store. Used on launch (refresh is almost always
-  // needed since the access token only lives 15 minutes) and by the API
-  // client whenever a call notices the access token has expired.
   refresh: async () => {
     const current = get().session;
     if (!current) {
@@ -103,10 +102,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set({ status: "signedIn", session: refreshed });
       return refreshed;
     } catch (err) {
-      // A spent/expired refresh token kills the whole session server-side —
-      // there's no recovery short of signing in again.
-      await clearPersistedSession();
-      set({ status: "signedOut", session: null });
+      if (err instanceof AuthError) {
+        await clearPersistedSession();
+        set({ status: "signedOut", session: null });
+      }
       throw err;
     }
   },
@@ -117,18 +116,22 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set({ status: "signedOut" });
       return;
     }
-    set({ session: stored });
+
+    set({ session: stored, status: "signedIn" });
     try {
       await get().refresh();
     } catch {
-      // refresh() already moved state to signedOut
+      // refresh() already applied whatever correction was appropriate.
     }
   },
 
   signIn: async (email, password) => {
     set({ error: null });
     try {
-      const session = await requestTokenPair("/auth/login", { email, password });
+      const session = await requestTokenPair("/auth/login", {
+        email,
+        password,
+      });
       await persistSession(session);
       set({ status: "signedIn", session });
     } catch (err) {

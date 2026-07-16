@@ -1,4 +1,5 @@
 import { MediumText } from "@/components/texts/MediumText";
+import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
 import { Pressable, TextInput, TextInputProps, View } from "react-native";
 
@@ -25,7 +26,9 @@ export function TextField({
       </MediumText>
       <View
         className={`flex-row items-center rounded-full border ${
-          focused ? "border-amber-500" : "border-neutral-300 dark:border-neutral-700"
+          focused
+            ? "border-amber-500"
+            : "border-neutral-300 dark:border-neutral-700"
         }`}
       >
         <TextInput
@@ -48,9 +51,11 @@ export function TextField({
             className="px-3"
             hitSlop={8}
           >
-            <MediumText className="text-sm text-amber-600 dark:text-amber-500">
-              {visible ? "Hide" : "Show"}
-            </MediumText>
+            <Feather
+              name={visible ? "eye-off" : "eye"}
+              size={20}
+              color="#9ca3af"
+            />
           </Pressable>
         ) : null}
       </View>

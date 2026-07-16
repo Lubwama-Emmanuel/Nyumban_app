@@ -9,8 +9,8 @@ import { Image, KeyboardAvoidingView, Platform } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState("agent@nyumban.test");
-  const [password, setPassword] = useState("Kireka2026!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const signIn = useSessionStore((s) => s.signIn);
   const showNotification = useNotificationStore((s) => s.show);
