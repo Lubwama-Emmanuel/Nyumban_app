@@ -4,7 +4,7 @@ import { API_BASE_URL, ASSESSMENT_KEY } from "@/lib/api/config";
 export class ApiError extends Error {
   constructor(
     public status: number,
-    public body: unknown
+    public body: unknown,
   ) {
     super(`API error ${status}`);
   }
@@ -16,17 +16,21 @@ const MAX_RETRIES = 3;
 const EXPIRY_BUFFER_MS = 30_000;
 
 // Concurrent callers share one in-flight refresh instead of each racing
-// /auth/refresh — reusing an already-rotated refresh token kills the whole
+// /auth/refresh, reusing an already rotated refresh token kills the whole
 // session server-side, so this must never fire twice at once.
 let refreshPromise: Promise<string> | null = null;
 
-async function getValidAccessToken(): Promise<string> {
+// Exported so photo uploads (which bypass apiRequest entirely — see
+// api/photos.ts) still get a fresh, correctly-refreshed token through the
+// same single-flight-locked path as every other endpoint.
+export async function getValidAccessToken(): Promise<string> {
   const { session, refresh } = useSessionStore.getState();
   if (!session) {
     throw new ApiError(401, { error: "Not signed in" });
   }
 
-  const stillValid = session.accessTokenExpiresAt - Date.now() > EXPIRY_BUFFER_MS;
+  const stillValid =
+    session.accessTokenExpiresAt - Date.now() > EXPIRY_BUFFER_MS;
   if (stillValid) {
     return session.accessToken;
   }
@@ -41,7 +45,10 @@ async function getValidAccessToken(): Promise<string> {
   return refreshPromise;
 }
 
-function buildUrl(path: string, query?: Record<string, string | number | undefined>) {
+function buildUrl(
+  path: string,
+  query?: Record<string, string | number | undefined>,
+) {
   const params = new URLSearchParams();
   if (query) {
     for (const [key, value] of Object.entries(query)) {
@@ -64,12 +71,14 @@ type RequestOptions = {
   method?: "GET" | "POST";
   query?: Record<string, string | number | undefined>;
   json?: unknown;
-  form?: FormData;
   idempotencyKey?: string;
 };
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, json, form, idempotencyKey } = options;
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { method = "GET", query, json, idempotencyKey } = options;
   const url = buildUrl(path, query);
 
   // A 500 can mean the write already happened server-side before the
@@ -90,7 +99,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const res = await fetch(url, {
       method,
       headers,
-      body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
+      body: json !== undefined ? JSON.stringify(json) : undefined,
     });
 
     if (res.ok) {
@@ -116,18 +125,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   throw new ApiError(500, { error: "Exceeded retry attempts" });
 }
 
-export function apiGet<T>(path: string, query?: RequestOptions["query"]): Promise<T> {
+export function apiGet<T>(
+  path: string,
+  query?: RequestOptions["query"],
+): Promise<T> {
   return apiRequest<T>(path, { method: "GET", query });
 }
 
 export function apiPost<T>(
   path: string,
   json: unknown,
-  options: { idempotencyKey?: string } = {}
+  options: { idempotencyKey?: string } = {},
 ): Promise<T> {
-  return apiRequest<T>(path, { method: "POST", json, idempotencyKey: options.idempotencyKey });
-}
-
-export function apiUpload<T>(path: string, form: FormData): Promise<T> {
-  return apiRequest<T>(path, { method: "POST", form });
+  return apiRequest<T>(path, {
+    method: "POST",
+    json,
+    idempotencyKey: options.idempotencyKey,
+  });
 }

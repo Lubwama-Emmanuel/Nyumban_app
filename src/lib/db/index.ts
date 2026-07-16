@@ -65,8 +65,25 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
       created_at INTEGER NOT NULL
     );
 
+    -- Read-only local mirror of GET /inspections?agentId= (the server's
+    -- confirmed submission history) — separate from the local "inspections"
+    -- outbox above, which tracks work-in-progress toward eventually
+    -- appearing here. Lets the "All inspections" history view work offline,
+    -- the same cache-then-render pattern as the properties table.
+    CREATE TABLE IF NOT EXISTS server_inspections (
+      id TEXT PRIMARY KEY,
+      property_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      rooms_json TEXT NOT NULL,
+      completed_at INTEGER NOT NULL,
+      created INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      fetched_at INTEGER NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_inspections_status ON inspections(status);
     CREATE INDEX IF NOT EXISTS idx_photos_inspection ON photos(inspection_id);
+    CREATE INDEX IF NOT EXISTS idx_server_inspections_completed ON server_inspections(completed_at DESC);
   `);
 
   return db;

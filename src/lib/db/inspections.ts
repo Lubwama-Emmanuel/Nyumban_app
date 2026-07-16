@@ -2,12 +2,7 @@ import { getDb } from "@/lib/db";
 import type { PropertyDetail } from "@/lib/api/properties";
 
 export type InspectionStatus =
-  | "draft"
-  | "pending_sync"
-  | "syncing"
-  | "synced"
-  | "conflict"
-  | "failed";
+  "draft" | "pending_sync" | "syncing" | "synced" | "conflict" | "failed";
 
 export type InspectionRoom = {
   roomId: string;
@@ -64,7 +59,7 @@ function rowToInspection(row: InspectionRow): Inspection {
   };
 }
 
-// Not cryptographically strong — these ids only ever need to be unique on
+// Not cryptographically strong these ids only ever need to be unique on
 // this device (local primary key, and an idempotency key scoped to this
 // candidate's assessment key), so Date.now()+random is enough and avoids
 // pulling in a uuid dependency.
@@ -72,7 +67,28 @@ function generateId(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export async function createDraftInspection(property: PropertyDetail): Promise<string> {
+// Reuses an in-progress draft for this property if one already exists,
+// rather than spawning a second, orphaned draft every time "Start
+// inspection" is tapped. A completed inspection (pending_sync and beyond)
+// doesn't count— a later, genuinely new inspection of the same property
+// should still get its own fresh draft.
+export async function findOrCreateDraftInspection(
+  property: PropertyDetail,
+): Promise<string> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<InspectionRow>(
+    "SELECT * FROM inspections WHERE property_id = ? AND status = 'draft' ORDER BY created_at DESC LIMIT 1",
+    [property.id],
+  );
+  if (existing) {
+    return existing.id;
+  }
+  return createDraftInspection(property);
+}
+
+async function createDraftInspection(
+  property: PropertyDetail,
+): Promise<string> {
   const db = await getDb();
   const id = generateId("local_insp");
   const idempotencyKey = generateId("idem");
@@ -89,7 +105,15 @@ export async function createDraftInspection(property: PropertyDetail): Promise<s
     `INSERT INTO inspections
       (id, server_id, property_id, property_version, type, rooms_json, completed_at, status, idempotency_key, error_message, created_at, updated_at)
      VALUES (?, NULL, ?, ?, 'routine', ?, NULL, 'draft', ?, NULL, ?, ?)`,
-    [id, property.id, property.version, JSON.stringify(rooms), idempotencyKey, now, now]
+    [
+      id,
+      property.id,
+      property.version,
+      JSON.stringify(rooms),
+      idempotencyKey,
+      now,
+      now,
+    ],
   );
 
   return id;
@@ -97,19 +121,22 @@ export async function createDraftInspection(property: PropertyDetail): Promise<s
 
 export async function getInspection(id: string): Promise<Inspection | null> {
   const db = await getDb();
-  const row = await db.getFirstAsync<InspectionRow>("SELECT * FROM inspections WHERE id = ?", [
-    id,
-  ]);
+  const row = await db.getFirstAsync<InspectionRow>(
+    "SELECT * FROM inspections WHERE id = ?",
+    [id],
+  );
   return row ? rowToInspection(row) : null;
 }
 
-export async function updateInspectionRooms(id: string, rooms: InspectionRoom[]): Promise<void> {
+export async function updateInspectionRooms(
+  id: string,
+  rooms: InspectionRoom[],
+): Promise<void> {
   const db = await getDb();
-  await db.runAsync("UPDATE inspections SET rooms_json = ?, updated_at = ? WHERE id = ?", [
-    JSON.stringify(rooms),
-    Date.now(),
-    id,
-  ]);
+  await db.runAsync(
+    "UPDATE inspections SET rooms_json = ?, updated_at = ? WHERE id = ?",
+    [JSON.stringify(rooms), Date.now(), id],
+  );
 }
 
 export async function completeInspection(id: string): Promise<void> {
@@ -117,15 +144,17 @@ export async function completeInspection(id: string): Promise<void> {
   const now = Date.now();
   await db.runAsync(
     "UPDATE inspections SET status = 'pending_sync', completed_at = ?, updated_at = ? WHERE id = ?",
-    [Math.floor(now / 1000), now, id]
+    [Math.floor(now / 1000), now, id],
   );
 }
 
-export async function getInspectionsByStatus(status: InspectionStatus): Promise<Inspection[]> {
+export async function getInspectionsByStatus(
+  status: InspectionStatus,
+): Promise<Inspection[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<InspectionRow>(
     "SELECT * FROM inspections WHERE status = ? ORDER BY created_at ASC",
-    [status]
+    [status],
   );
   return rows.map(rowToInspection);
 }
@@ -137,7 +166,7 @@ export async function updateInspectionSyncState(
     serverId?: string | null;
     errorMessage?: string | null;
     propertyVersion?: number;
-  }
+  },
 ): Promise<void> {
   const db = await getDb();
   const sets: string[] = ["updated_at = ?"];
@@ -161,5 +190,8 @@ export async function updateInspectionSyncState(
   }
 
   args.push(id);
-  await db.runAsync(`UPDATE inspections SET ${sets.join(", ")} WHERE id = ?`, args);
+  await db.runAsync(
+    `UPDATE inspections SET ${sets.join(", ")} WHERE id = ?`,
+    args,
+  );
 }

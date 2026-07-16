@@ -1,5 +1,8 @@
 import { ApiError } from "@/lib/api/client";
-import { submitInspection, type SubmitInspectionPayload } from "@/lib/api/inspections";
+import {
+  submitInspection,
+  type SubmitInspectionPayload,
+} from "@/lib/api/inspections";
 import { uploadPhoto } from "@/lib/api/photos";
 import {
   normalizePropertyDetail,
@@ -10,8 +13,14 @@ import {
   updateInspectionSyncState,
   type Inspection,
 } from "@/lib/db/inspections";
-import { getPhotosForInspection, markPhotoStatus, markPhotoUploaded, type Photo } from "@/lib/db/photos";
+import {
+  getPhotosForInspection,
+  markPhotoStatus,
+  markPhotoUploaded,
+  type Photo,
+} from "@/lib/db/photos";
 import { upsertPropertyDetail } from "@/lib/db/properties";
+import { reconcileInspections } from "@/lib/sync/reconcile";
 import { useSyncMetaStore } from "@/lib/sync/status";
 import NetInfo from "@react-native-community/netinfo";
 
@@ -21,17 +30,20 @@ function sleep(ms: number) {
 
 const PHOTO_UPLOAD_ATTEMPTS = 3;
 
-// Retries transient upload failures itself (the docs call out ~15% + 8%
-// failure rates on this endpoint), but gives up immediately on a permanent
-// rejection (413 too large, 507 storage cap) rather than retrying forever.
-async function uploadPhotoWithRetry(photo: Photo): Promise<"uploaded" | "failed" | "transient"> {
+async function uploadPhotoWithRetry(
+  photo: Photo,
+): Promise<"uploaded" | "failed" | "transient"> {
   for (let attempt = 0; attempt < PHOTO_UPLOAD_ATTEMPTS; attempt++) {
     try {
       const result = await uploadPhoto(photo.localUri);
+
       await markPhotoUploaded(photo.id, result.id);
       return "uploaded";
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 413 || err.status === 507)) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 413 || err.status === 507)
+      ) {
         await markPhotoStatus(photo.id, "failed");
         return "failed";
       }
@@ -44,7 +56,9 @@ async function uploadPhotoWithRetry(photo: Photo): Promise<"uploaded" | "failed"
   return "transient";
 }
 
-async function syncOneInspection(inspection: Inspection): Promise<"continue" | "stop"> {
+async function syncOneInspection(
+  inspection: Inspection,
+): Promise<"continue" | "stop"> {
   await updateInspectionSyncState(inspection.id, { status: "syncing" });
 
   try {
@@ -56,7 +70,10 @@ async function syncOneInspection(inspection: Inspection): Promise<"continue" | "
     for (const photo of queued) {
       const outcome = await uploadPhotoWithRetry(photo);
       if (outcome === "transient") {
-        await updateInspectionSyncState(inspection.id, { status: "pending_sync" });
+        await updateInspectionSyncState(inspection.id, {
+          status: "pending_sync",
+          errorMessage: "A photo failed to upload. Will retry automatically.",
+        });
         return "stop";
       }
     }
@@ -85,20 +102,27 @@ async function syncOneInspection(inspection: Inspection): Promise<"continue" | "
     };
 
     const result = await submitInspection(payload, inspection.idempotencyKey);
-    await updateInspectionSyncState(inspection.id, { status: "synced", serverId: result.id });
+    await updateInspectionSyncState(inspection.id, {
+      status: "synced",
+      serverId: result.id,
+      errorMessage: null,
+    });
     return "continue";
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
-      // Body is the current property record — refresh the cache so the
+      // Body is the current property record refresh the cache so the
       // next retry (after the agent reviews and re-submits) uses the
       // correct version, but don't auto-resubmit: someone else's write
       // is a business fact the agent should see, not paper over.
-      const currentProperty = normalizePropertyDetail(err.body as RawPropertyDetail);
+      const currentProperty = normalizePropertyDetail(
+        err.body as RawPropertyDetail,
+      );
       await upsertPropertyDetail(currentProperty);
       await updateInspectionSyncState(inspection.id, {
         status: "conflict",
         propertyVersion: currentProperty.version,
-        errorMessage: "This property changed since you read it. Review and retry.",
+        errorMessage:
+          "This property changed since you read it. Review and retry.",
       });
       return "continue";
     }
@@ -110,15 +134,21 @@ async function syncOneInspection(inspection: Inspection): Promise<"continue" | "
             .map(([field, msg]) => `${field}: ${msg}`)
             .join("; ")
         : "Validation failed.";
-      await updateInspectionSyncState(inspection.id, { status: "failed", errorMessage: message });
+      await updateInspectionSyncState(inspection.id, {
+        status: "failed",
+        errorMessage: message,
+      });
       return "continue";
     }
 
-    // Anything else — offline, or a 500/429 that outlasted the API
-    // client's own retries. Leave it exactly as it was (pending_sync) so
-    // the next sync pass retries it, and stop this pass rather than
-    // hammer every other pending inspection while the network is down.
-    await updateInspectionSyncState(inspection.id, { status: "pending_sync" });
+    const message =
+      err instanceof ApiError
+        ? `Couldn't sync yet (server said ${err.status}). Will retry automatically.`
+        : "Couldn't reach the server. Will retry when back online.";
+    await updateInspectionSyncState(inspection.id, {
+      status: "pending_sync",
+      errorMessage: message,
+    });
     return "stop";
   }
 }
@@ -142,15 +172,17 @@ export async function runSync(): Promise<void> {
 }
 
 export async function resolveConflict(inspectionId: string): Promise<void> {
-  await updateInspectionSyncState(inspectionId, { status: "pending_sync", errorMessage: null });
+  await updateInspectionSyncState(inspectionId, {
+    status: "pending_sync",
+    errorMessage: null,
+  });
   await useSyncMetaStore.getState().refreshPendingCount();
 }
 
-// Runs once immediately (in case there's leftover work from a previous
-// session) and again on every offline→online transition. Returns an
-// unsubscribe function for the caller to clean up.
+// Runs once immediately (in case there's leftover work from a previous sessions
+
 export function startAutoSync(): () => void {
-  runSync();
+  reconcileInspections().finally(() => runSync());
   const unsubscribe = NetInfo.addEventListener((state) => {
     useSyncMetaStore.getState().setOnline(Boolean(state.isConnected));
     if (state.isConnected) {

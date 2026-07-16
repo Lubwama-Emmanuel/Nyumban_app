@@ -14,7 +14,7 @@ export const useSyncMetaStore = create<SyncMetaState>((set) => ({
 
   setOnline: (online) => set({ isOnline: online }),
 
-  // "Pending" here means anything not yet safely on the server — queued,
+  // "Pending" here means anything not yet safely on the server, queued,
   // actively syncing, or stuck needing the agent's attention. Synced and
   // still-being-edited drafts don't count.
   refreshPendingCount: async () => {
@@ -24,6 +24,9 @@ export const useSyncMetaStore = create<SyncMetaState>((set) => ({
       getInspectionsByStatus("conflict"),
       getInspectionsByStatus("failed"),
     ]);
-    set({ pendingCount: pending.length + syncing.length + conflict.length + failed.length });
+    set({
+      pendingCount:
+        pending.length + syncing.length + conflict.length + failed.length,
+    });
   },
 }));
