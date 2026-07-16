@@ -6,6 +6,10 @@ A React Native / Expo app for real-estate field agents to browse properties and 
 
 **Demo:** [screen recording](https://asset.cloudinary.com/defwpf8pf/a9a5076ca9476f23a728d0317c7069ec)
 
+https://github.com/user-attachments/assets/0a3e6589-a9d1-41c5-9d87-735dcd97b3ad
+
+
+
 ## How to run it
 
 Requires the assessment key issued by email.
